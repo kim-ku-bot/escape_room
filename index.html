@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>안전한 물놀이 방탈출</title>
+    
+    <!-- CSS 스타일 -->
+    <style>
+        /* 기본 스타일 */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        /* 게임 컨테이너 */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            /* <!-- 중요! --> 여기에 사용할 교실 이미지 URL을 입력하세요. */
+            /* 예시: background-image: url('https://github.com/kim-ku-bot/escape_room/blob/main/Whisk_a8d63345a5.jpg?raw=true'); */
+            background-image: url('URL 주소'); 
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* 클릭 가능한 오브젝트 공통 스타일 */
+        .clickable {
+            position: absolute;
+            cursor: pointer;
+            border: 3px dashed rgba(255, 255, 0, 0); /* 평소에는 테두리 투명 */
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+            border-radius: 10px;
+        }
+        
+        /* PC에서 마우스를 올렸을 때 힌트 표시 */
+        .clickable:hover {
+            border-color: rgba(255, 255, 0, 0.7);
+        }
+
+        /* 터치 시 잠시 노란 테두리 표시 (모바일/태블릿용) */
+        .clickable:active {
+             border: 3px dashed yellow;
+        }
+
+        /* <!-- 중요! --> 이미지에 맞춰 top, left, width, height 값(%)을 조정하세요. */
+        #monitor { top: 45%; left: 35%; width: 15%; height: 18%; }
+        #speaker { top: 15%; left: 75%; width: 8%; height: 12%; }
+        #clock { top: 12%; left: 48%; width: 10%; height: 15%; }
+        #pencil-case { top: 65%; left: 60%; width: 10%; height: 10%; }
+        #door { top: 25%; left: 5%; width: 15%; height: 60%; }
+
+        /* 모달 공통 스타일 */
+        .modal {
+            display: none; /* 평소에는 숨김 */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            padding: 25px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .close-btn {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .modal-content h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .modal-content p {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        /* 퀴즈 선택 버튼 스타일 */
+        .puzzle-options button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 8px;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        .puzzle-options button:hover {
+            background-color: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        /* 메모리 카드 게임 스타일 */
+        #memory-game {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .card {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .card.flipped, .card.matched {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+            box-sizing: border-box;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .card-front {
+            background-color: #4a90e2;
+            color: white;
+            font-size: 2em;
+        }
+        .card-back {
+            background-color: #f5a623;
+            color: #fff;
+            transform: rotateY(180deg);
+            font-size: 0.9em;
+        }
+
+        /* 비밀번호 입력 스타일 */
+        #password-input {
+            width: 80%;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 24px;
+            text-align: center;
+            letter-spacing: 8px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+        #password-modal button {
+            width: 85%;
+            padding: 15px;
+            font-size: 1.2em;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 게임 화면: 배경과 클릭 오브젝트 -->
+    <div id="game-container">
+        <div id="monitor" class="clickable" title="모니터"></div>
+        <div id="speaker" class="clickable" title="벽 스피커"></div>
+        <div id="clock" class="clickable" title="시계"></div>
+        <div id="pencil-case" class="clickable" title="필통"></div>
+        <div id="door" class="clickable" title="교실문"></div>
+    </div>
+
+    <!-- 모달 창들 -->
+    <!-- 1. 스피커 (힌트) -->
+    <div id="speaker-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" data-modal="speaker-modal">&times;</span>
+            <h2>벽 스피커</h2>
+            <p style="font-size: 1.2em;">스피커에서 안내 방송이 나온다.</p>
+            <p style="font-weight: bold; color: #007bff;">"물놀이 시 구명조끼 착용은 선택이 아닌 필수입니다. 자신의 몸에 꼭 맞는 구명조끼를 입고, 물에 들어가기 전에는 반드시 준비운동을 하세요."</p>
+        </div>
+    </div>
+
+    <!-- 2. 모니터 (문제 1) -->
+    <div id="monitor-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" data-modal="monitor-modal">&times;</span>
+            <h2>모니터 퀴즈</h2>
+            <p>물에 들어가기 전, 심장마비 등 사고 예방을 위해 가장 먼저 해야 할 일은?</p>
+            <div class="puzzle-options">
+                <button onclick="checkAnswer('monitor', false)">A. 배고프니 밥부터 먹기</button>
+                <button onclick="checkAnswer('monitor', true)">B. 안전을 위해 준비운동 충분히 하기</button>
+                <button onclick="checkAnswer('monitor', false)">C. 바로 깊은 물에 들어가기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 시계 (문제 2) -->
+    <div id="clock-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" data-modal="clock-modal">&times;</span>
+            <h2>시계 퀴즈</h2>
+            <p>물놀이 중 위험에 빠진 친구를 발견했을 때, 가장 올바른 행동은?</p>
+            <div class="puzzle-options">
+                <button onclick="checkAnswer('clock', true)">A. 큰 소리로 주변에 알리고 즉시 119에 신고하기</button>
+                <button onclick="checkAnswer('clock', false)">B. 수영을 잘하니까 직접 뛰어들어 구하기</button>
+                <button onclick="checkAnswer('clock', false)">C. 구경하는 사람이 많으니 조용히 지켜보기</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 4. 필통 (미니게임) -->
+    <div id="pencil-case-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" data-modal="pencil-case-modal">&times;</span>
+            <h2>메모리 카드 게임</h2>
+            <p>안전 수칙 카드를 찾아 짝을 맞추세요!</p>
+            <div id="memory-game"></div>
+        </div>
+    </div>
+
+    <!-- 5. 교실문 (비밀번호) -->
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" data-modal="password-modal">&times;</span>
+            <h2>탈출 비밀번호</h2>
+            <p>지금까지 얻은 힌트를 조합하여 4자리 비밀번호를 입력하세요.</p>
+            <input type="number" id="password-input" maxlength="4" placeholder="••••" oninput="this.value=this.value.slice(0,4)">
+            <button onclick="checkPassword()">탈출하기</button>
+        </div>
+    </div>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // --- 모달 제어 ---
+        const clickableObjects = document.querySelectorAll('.clickable');
+        const modals = document.querySelectorAll('.modal');
+        const closeButtons = document.querySelectorAll('.close-btn');
+
+        // 오브젝트 클릭 시 해당 모달 열기
+        document.getElementById('monitor').addEventListener('click', () => openModal('monitor-modal'));
+        document.getElementById('speaker').addEventListener('click', () => openModal('speaker-modal'));
+        document.getElementById('clock').addEventListener('click', () => openModal('clock-modal'));
+        document.getElementById('door').addEventListener('click', () => openModal('password-modal'));
+        
+        // 필통 클릭 시 메모리 게임 시작 및 모달 열기
+        document.getElementById('pencil-case').addEventListener('click', () => {
+            openModal('pencil-case-modal');
+            // 모달이 열릴 때마다 게임 새로 시작
+            startMemoryGame(); 
+        });
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if(modal) modal.style.display = 'flex';
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if(modal) modal.style.display = 'none';
+        }
+
+        // 닫기 버튼 클릭 시 모달 닫기
+        closeButtons.forEach(btn => {
+            btn.addEventListener('click', () => closeModal(btn.dataset.modal));
+        });
+
+        // 모달 바깥 영역 클릭 시 닫기
+        modals.forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if(e.target === modal) {
+                    closeModal(modal.id);
+                }
+            });
+        });
+        
+        // --- 퀴즈 로직 ---
+        function checkAnswer(puzzle, isCorrect) {
+            if (isCorrect) {
+                if (puzzle === 'monitor') {
+                    alert("정답입니다! 비밀번호의 앞 두 자리는 [ 20 ] 입니다.");
+                    closeModal('monitor-modal');
+                } else if (puzzle === 'clock') {
+                    alert("정답입니다! 안전 수칙을 잘 알고 있군요!");
+                    closeModal('clock-modal');
+                }
+            } else {
+                alert("틀렸습니다. 안전 수칙을 다시 생각해 보세요.");
+            }
+        }
+
+        // --- 비밀번호 확인 로직 ---
+        function checkPassword() {
+            const input = document.getElementById('password-input');
+            if (input.value === '2025') {
+                alert("탈출 성공! 축하합니다!\n\n[안전한 물놀이 3대 수칙]\n1. 물에 들어가기 전 '준비운동'은 필수!\n2. 내 몸에 맞는 '구명조끼' 꼭 착용하기!\n3. 위험할 땐 소리쳐 알리고 '119에 신고'하기!");
+                closeModal('password-modal');
+                input.value = '';
+            } else {
+                alert("비밀번호가 틀렸습니다. 힌트를 다시 확인해보세요.");
+                input.value = '';
+            }
+        }
+
+        // --- 메모리 카드 게임 로직 ---
+        const gameBoard = document.getElementById('memory-game');
+        const cardsContent = ['준비운동', '구명조끼', '119 신고', '보호자 동반', '준비운동', '구명조끼', '119 신고', '보호자 동반'];
+        let firstCard = null, secondCard = null;
+        let lockBoard = false; // 카드 연속 클릭 방지
+        let matchedPairs = 0;
+
+        function shuffle(array) {
+            array.sort(() => Math.random() - 0.5);
+        }
+
+        function startMemoryGame() {
+            matchedPairs = 0;
+            lockBoard = false;
+            firstCard = null;
+            secondCard = null;
+            gameBoard.innerHTML = '';
+            shuffle(cardsContent);
+
+            cardsContent.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.value = item;
+
+                card.innerHTML = `
+                    <div class="card-face card-front">💧</div>
+                    <div class="card-face card-back">${item}</div>
+                `;
+                
+                gameBoard.appendChild(card);
+                card.addEventListener('click', flipCard);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this === firstCard) return;
+
+            this.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = this;
+                return;
+            }
+            
+            secondCard = this;
+            lockBoard = true;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            const isMatch = firstCard.dataset.value === secondCard.dataset.value;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+            
+            matchedPairs++;
+            resetBoard();
+
+            if (matchedPairs === cardsContent.length / 2) {
+                setTimeout(() => {
+                    alert("성공! 모든 안전 수칙을 기억했군요!\n비밀번호의 뒤 두 자리는 [ 25 ] 입니다.");
+                    closeModal('pencil-case-modal');
+                }, 600);
+            }
+        }
+
+        function unflipCards() {
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1200);
+        }
+
+        function resetBoard() {
+            [firstCard, secondCard, lockBoard] = [null, null, false];
+        }
+    </script>
+
+</body>
+</html>
